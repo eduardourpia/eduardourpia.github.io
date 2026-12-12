@@ -1,4 +1,4 @@
-# Eduardo Urpia · Gestão Imobiliária
+# Urpia Corretores · Gestão Imobiliária
 Vitrine responsiva e administração de imóveis/CRM em português, para GitHub Pages + Supabase.
 ## Ativação (antes de uso comercial)
 1. Crie um projeto Supabase dedicado. No SQL Editor execute `supabase/schema.sql` uma vez; cria tabelas, políticas RLS, bucket público de fotos (somente imagens de anúncios) e importa sete imóveis originais. Valores e textos são os do catálogo anterior; revise preços, quartos e situações antes de divulgar.
