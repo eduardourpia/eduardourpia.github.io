@@ -1,3 +1,2 @@
-// Preencha SOMENTE com URL e chave publishable (ou anon) do projeto Supabase.
-// Nunca use service_role ou chave secret neste arquivo público.
-window.IMOB_CONFIG = { url: "", publishableKey: "" };
+// Chave pública de publicação; a autorização é aplicada pelo banco (RLS).
+window.IMOB_CONFIG = {"url":"https://brcgtzmigxvxepknvyju.supabase.co","publishableKey":"sb_publishable_UZd1xm9p_eC1egED759YCQ_llxOgxd_"};
