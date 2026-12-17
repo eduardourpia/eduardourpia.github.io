@@ -7,13 +7,13 @@
   <title>Aluguéis por temporada | Urpia Corretores</title>
   <link rel="icon" href="favicon-urpia.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="site.css">
-  <link rel="stylesheet" href="experiencia.css?v=temporada">
+  <link rel="stylesheet" href="experiencia.css?v=menu-imoveis">
   <link rel="stylesheet" href="marca-urpia.css?v=2">
   <script defer src="config.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script defer src="catalogo.js"></script>
   <script defer src="app.js?v=temporada"></script>
-  <script defer src="experiencia.js?v=temporada"></script>
+  <script defer src="experiencia.js?v=menu-imoveis"></script>
 </head>
 <body class="coastal" data-listing-purpose="seasonal_rental">
   <a class="skip" href="#imoveis">Ir para os aluguéis</a>
@@ -25,8 +25,13 @@
       <button id="menu-toggle" class="mobile-menu outline" aria-expanded="false" aria-controls="nav-links" type="button">Menu ☰</button>
       <div id="nav-links">
         <a href="./#inicio">Início</a>
-        <a href="./#imoveis">Imóveis</a>
-        <a href="alugueis-por-temporada.html" class="active" aria-current="page">Aluguéis por temporada</a>
+        <details class="nav-properties active" id="nav-properties">
+          <summary>Imóveis</summary>
+          <div class="nav-submenu">
+            <a href="./#imoveis">Imóveis à venda</a>
+            <a href="alugueis-por-temporada.html" class="active" aria-current="page">Aluguéis por temporada</a>
+          </div>
+        </details>
         <a href="./#regioes">Regiões</a>
         <a href="./#sobre">Sobre</a>
         <a href="#contato">Contato</a>
