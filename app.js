@@ -7,6 +7,7 @@ let db=null;try{if(configured)db=window.supabase.createClient(cfg.url,cfg.publis
 const statuses=['Disponível','Reservado','Vendido'], stages=['Novo','Em contato','Visita agendada','Em negociação','Fechado','Perdido'], types=['Casa','Terreno','Apartamento','Outro'];
 const salePurpose = 'sale';
 const seasonalPurpose = 'seasonal_rental';
+const urbanLocation = 'Via urbana';
 const purposeLabels = {
   [salePurpose]: 'Venda',
   [seasonalPurpose]: 'Aluguel por temporada',
@@ -21,7 +22,7 @@ function listingPrice(property) {
   return listingPurpose(property) === seasonalPurpose ? price + ' / diária' : price;
 }
 
-let props=[],leads=[],contacts=[],generation=0;
+let props=[],leads=[],contacts=[],condominiumNames=[],generation=0;
 function msg(sel,text='',bad=false){const e=$(sel);if(e){e.textContent=text;e.className=bad?'error':'success';}}
 function button(label,fn,cls='outline'){const b=el('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;}
 function safeUrl(url){try{const u=new URL(url,location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:null;}catch{return null;}}
@@ -29,11 +30,11 @@ function link(label,url,cls='outline'){const a=el('a',label,cls);const u=safeUrl
 function photo(url,alt){const i=el('img');i.alt=alt;i.loading='lazy';const u=safeUrl(url);if(u)i.src=u;return i;}
 function options(select,items,first){select.replaceChildren(new Option(first,''));for(const x of items)select.add(new Option(x.label??x,x.value??x));}
 async function data(p){const {data,error}=await p;if(error)throw Error(error.message);return data;}
-async function all(table, purpose) {
+async function all(table, {purpose, orderBy = 'id'} = {}) {
   const rows = [];
   const pageSize = 500;
   for (let from = 0; ; from += pageSize) {
-    let query = db.from(table).select('*').order('id');
+    let query = db.from(table).select('*').order(orderBy);
     if (purpose) query = query.eq('listing_purpose', purpose);
     const page = await data(query.range(from, from + pageSize - 1));
     rows.push(...page);
@@ -43,16 +44,39 @@ async function all(table, purpose) {
 
 async function publicListings(purpose) {
   if (configured && !db) throw Error('Serviço indisponível.');
-  const listings = configured ? await all('properties', purpose) : (window.INITIAL_CATALOG || []);
+  const listings = configured ? await all('properties', {purpose}) : (window.INITIAL_CATALOG || []);
   return listings.filter(property => listingPurpose(property) === purpose);
 }
 function publicRender(){const f=Object.fromEntries(new FormData($('#filters')));let rows=props.filter(p=>(!f.search||norm([p.title,p.description,p.condo,p.location].join(' ')).includes(norm(f.search)))&&(!f.condo||p.condo===f.condo)&&(!f.location||p.location===f.location)&&(!f.type||p.type===f.type)&&(!f.max||Number(p.price)<=Number(f.max))&&(!f.beds||p.bedrooms>=Number(f.beds))&&(!f.status||p.status===f.status));if(f.sort!=='default')rows.sort((a,b)=>(a.price-b.price)*(f.sort==='asc'?1:-1));const root=$('#properties');root.replaceChildren();msg('#catalog-message',rows.length+' imóvel(is) encontrado(s).');for(const p of rows){const c=el('article',null,'property'),frame=el('div',null,'photo'),tag=el('span',p.status,'tag');tag.dataset.status=p.status;if(p.photos?.[0])frame.append(photo(p.photos[0],p.title));else frame.append(el('span','Sem foto'));frame.append(tag);const body=el('div',null,'property-body');body.append(el('span',p.condo+' · '+p.location,'muted'),el('h3',p.title),el('div',money(p.price),'price'),el('div',p.type+(p.bedrooms?' · '+p.bedrooms+' quarto(s)/suíte(s)':''),'muted'),button('Ver detalhes',()=>details(p),'btn'));c.append(frame,body);root.append(c);}}
 function details(p){const root=$('#detail-content');root.replaceChildren(el('h2',p.title),el('p',p.condo+' · '+p.location),el('div',money(p.price),'price'),el('p',p.status),el('p',p.description));const g=el('div',null,'gallery');for(const u of p.photos||[])g.append(photo(u,p.title));root.append(g);if(p.gallery&&safeUrl(p.gallery))root.append(link('Mais fotos',p.gallery));root.append(button('Tenho interesse',()=>{$('#details').close();$('#inquiry').elements.property.value=p.id;$('#contato').scrollIntoView();},'btn'));$('#details').showModal();}
 async function publicInit(){try{props=await publicListings(salePurpose);const f=$('#filters');options(f.elements.condo,[...new Set(props.map(p=>p.condo).filter(Boolean))].sort(),'Todos');options(f.elements.location,[...new Set(props.map(p=>p.location).filter(Boolean))].sort(),'Todas');options($('#inquiry').elements.property,props.map(p=>({label:p.title+' · '+p.condo,value:p.id})),'Ainda não escolhi');f.addEventListener('input',publicRender);f.addEventListener('reset',()=>setTimeout(publicRender));publicRender();}catch(e){msg('#catalog-message','Não foi possível carregar os imóveis. Tente novamente mais tarde.',true);}
 $('#inquiry').addEventListener('submit',async e=>{if(!configured)return;e.preventDefault();if(!db){msg('#inquiry-message','Serviço indisponível.',true);return;}const form=e.currentTarget,b=form.querySelector('button[type=submit]'),v=Object.fromEntries(new FormData(form));b.disabled=true;try{await data(db.rpc('submit_interest',{p_name:v.name,p_email:v.email,p_phone:v.phone,p_property:v.property||null,p_message:v.message,p_consent:v.consent==='sim'}));form.reset();msg('#inquiry-message','Solicitação enviada. Obrigado pelo contato.');}catch{msg('#inquiry-message','Não foi possível enviar. Tente novamente ou use o WhatsApp.',true);}finally{b.disabled=false;}});}
-function clearPrivate(){generation++;props=[];leads=[];contacts=[];for(const s of ['#metrics','#admin-properties','#lead-list','#history-list','#editor-form'])$(s)?.replaceChildren();options($('#history-filter'),[],'Todos');if($('#editor')?.open)$('#editor').close();$('#dashboard').hidden=true;$('#login-panel').hidden=false;$('#logout').hidden=true;}
+function clearPrivate(){generation++;props=[];leads=[];contacts=[];condominiumNames=[];for(const s of ['#metrics','#admin-properties','#lead-list','#history-list','#editor-form'])$(s)?.replaceChildren();options($('#history-filter'),[],'Todos');if($('#editor')?.open)$('#editor').close();$('#dashboard').hidden=true;$('#login-panel').hidden=false;$('#logout').hidden=true;}
 async function authorize(){clearPrivate();if(!db)return;const g=generation;const {data:sessionData,error}=await db.auth.getSession();if(error||!sessionData.session||g!==generation)return;try{if(!await data(db.rpc('is_admin'))){await db.auth.signOut();msg('#login-message','Esta conta não possui permissão administrativa.',true);return;}if(g!==generation)return;$('#login-panel').hidden=true;$('#dashboard').hidden=false;$('#logout').hidden=false;await refresh();}catch(e){clearPrivate();msg('#login-message','Não foi possível verificar o acesso: '+e.message,true);}}
-async function refresh(){const g=generation;try{if(!await data(db.rpc('is_admin'))){clearPrivate();return;}const [p,l,c]=await Promise.all([all('properties'),all('leads'),all('contacts')]);if(g!==generation)return;props=p;leads=l;contacts=c;renderAdmin();msg('#admin-message','Dados atualizados.');}catch(e){if(g===generation)msg('#admin-message','Falha ao carregar dados: '+e.message,true);}}
+async function refresh() {
+  const currentGeneration = generation;
+  try {
+    if (!await data(db.rpc('is_admin'))) {
+      clearPrivate();
+      return;
+    }
+    const [properties, clients, history, condominiums] = await Promise.all([
+      all('properties'),
+      all('leads'),
+      all('contacts'),
+      all('condominiums', {orderBy: 'name'}),
+    ]);
+    if (currentGeneration !== generation) return;
+    props = properties;
+    leads = clients;
+    contacts = history;
+    condominiumNames = condominiums.map(condominium => condominium.name);
+    renderAdmin();
+    msg('#admin-message', 'Dados atualizados.');
+  } catch (error) {
+    if (currentGeneration === generation) msg('#admin-message', 'Falha ao carregar dados: ' + error.message, true);
+  }
+}
 function record(title,subtitle,buttons){const r=el('article',null,'record'),d=el('div');d.append(el('strong',title),el('span',subtitle,'muted'));const a=el('div',null,'actions');a.append(...buttons);r.append(d,a);return r;}
 function list(root,rows){root.replaceChildren();const r=el('div',null,'records');r.append(...rows);if(!rows.length)r.append(el('p','Nenhum registro encontrado.','muted'));root.append(r);}
 function renderAdmin(){const closed=leads.filter(l=>l.stage==='Fechado'),metrics=[['Imóveis',props.length],...statuses.map(s=>[s,props.filter(p=>p.status===s).length]),['Clientes',leads.length],['Em negociação',leads.filter(l=>l.stage==='Em negociação').length],['Negócios fechados',closed.length],['Conversão',leads.length?(100*closed.length/leads.length).toFixed(1)+'%':'0%'],['Valor negociado fechado',money(closed.reduce((s,l)=>s+Number(l.deal_value||0),0))]];$('#metrics').replaceChildren(...metrics.map(([k,v])=>{const e=el('div',null,'metric');e.append(el('span',k,'muted'),el('strong',v));return e;}));renderInventory();renderLeads();const f=$('#history-filter'),old=f.value;options(f,leads.map(l=>({label:l.name,value:l.id})),'Todos');f.value=old;renderHistory();}
@@ -78,6 +102,35 @@ function field(label,name,value='',kind='text',opts={}){const l=el('label',label
 function editor(title,fields,save){const f=$('#editor-form');f.replaceChildren(...fields);const b=el('button','Salvar','btn');b.type='submit';f.append(b);$('#editor-title').textContent=title;msg('#editor-message');f.onsubmit=async e=>{e.preventDefault();b.disabled=true;msg('#editor-message','Salvando…');try{await save(Object.fromEntries(new FormData(f)),f);$('#editor').close();await refresh();}catch(err){msg('#editor-message',err.message,true);}finally{b.disabled=false;}};$('#editor').showModal();}
 async function persist(table,id,v){await data((id?db.from(table).update(v).eq('id',id):db.from(table).insert(v)).select('id').single());}
 function editProperty(property = {}) {
+  const existingPrefix = 'listed:';
+  const newCondominiumChoice = 'new';
+  const selectedCondominium = property.id ? (property.condo || urbanLocation) : '';
+  const registeredNames = [...condominiumNames, selectedCondominium].filter(name => name && name !== urbanLocation);
+  const names = [...new Set(registeredNames), urbanLocation];
+  const condoField = field('Condomínio', 'condo', selectedCondominium ? existingPrefix + selectedCondominium : '', 'select', {
+    required: true,
+    items: [
+      {label: 'Selecione uma opção', value: ''},
+      ...names.map(name => ({
+        label: name === urbanLocation ? name + ' (fora de condomínio)' : name,
+        value: existingPrefix + name,
+      })),
+      {label: '+ Cadastrar novo condomínio', value: newCondominiumChoice},
+    ],
+  });
+  const newCondoField = field('Nome do novo condomínio', 'new_condominium', '', 'text', {wide: true, maxlength: 160});
+  const condoInput = condoField.lastElementChild;
+  const newCondoInput = newCondoField.lastElementChild;
+  newCondoField.hidden = true;
+  newCondoInput.disabled = true;
+  condoInput.addEventListener('change', () => {
+    const creating = condoInput.value === newCondominiumChoice;
+    newCondoField.hidden = !creating;
+    newCondoInput.disabled = !creating;
+    newCondoInput.required = creating;
+    if (creating) newCondoInput.focus();
+  });
+
   const initialPurpose = listingPurpose(property);
   const purposeField = field('Finalidade do anúncio', 'listing_purpose', initialPurpose, 'select', {
     required: true,
@@ -131,7 +184,8 @@ function editProperty(property = {}) {
 
   editor(property.id ? 'Editar imóvel' : 'Novo imóvel', [
     field('Título', 'title', property.title, 'text', {required: true, maxlength: 160, wide: true}),
-    field('Condomínio', 'condo', property.condo),
+    condoField,
+    newCondoField,
     field('Localização', 'location', property.location, 'text', {required: true}),
     field('Tipo de imóvel', 'type', property.type || 'Casa', 'select', {items: types}),
     purposeField,
@@ -143,6 +197,11 @@ function editProperty(property = {}) {
     gallery,
     images,
   ], async (values, form) => {
+    const condo = values.condo === newCondominiumChoice
+      ? values.new_condominium.trim()
+      : values.condo.slice(existingPrefix.length);
+    if (!condo) throw Error('Selecione uma opção ou informe o nome do novo condomínio.');
+
     const files = [...form.elements.files.files];
     if (files.some(file => !Object.hasOwn(photoTypes, file.type) || file.size > 5242880)) {
       throw Error('Use JPEG, PNG ou WebP de até 5 MB.');
@@ -158,7 +217,7 @@ function editProperty(property = {}) {
       const urls = uploaded.map(path => bucket.getPublicUrl(path).data.publicUrl);
       await persist('properties', property.id, {
         title: values.title.trim(),
-        condo: values.condo.trim(),
+        condo,
         location: values.location.trim(),
         type: values.type,
         listing_purpose: values.listing_purpose,

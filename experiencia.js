@@ -123,7 +123,7 @@ function openDetails(property) {
 function showSlide(n){if(!slides.length)return;slide=(n+slides.length)%slides.length;const p=slides[slide],next=1-activeImage,a=$('#hero-img-'+(activeImage?'b':'a')),b=$('#hero-img-'+(next?'b':'a'));const u=safeUrl(p.photos[0]);if(u){b.src=u;b.classList.remove('inactive');a.classList.add('inactive');activeImage=next;}setText('#hero-title',p.title);setText('#hero-price',listingPrice(p));setText('#hero-index',(slide+1)+' / '+slides.length);$('#hero-detail').hidden=false;}
 function schedule(){clearInterval(timer);if(playing&&slides.length>1&&!document.hidden)timer=setInterval(()=>showSlide(slide+1),6500);$('#hero-play').textContent=playing?'Ⅱ':'▶';$('#hero-play').setAttribute('aria-label',playing?'Pausar apresentação':'Iniciar apresentação');}
 function buildHero(){slides=props.filter(p=>p.status==='Disponível'&&p.photos?.some(u=>safeUrl(u))&&safeUrl(p.photos[0]));if(slides.length){showSlide(0);schedule();}else{setText('#hero-title','Explore nosso catálogo');setText('#hero-index','—');}for(const s of ['#hero-prev','#hero-next','#hero-play'])$(s).disabled=slides.length<2;$('#hero-prev').onclick=()=>{showSlide(slide-1);schedule();};$('#hero-next').onclick=()=>{showSlide(slide+1);schedule();};$('#hero-play').onclick=()=>{playing=!playing;schedule();};$('#hero-detail').onclick=()=>{if(slides[slide])openDetails(slides[slide]);};document.addEventListener('visibilitychange',schedule);}
-function buildRegions(){const root=$('#region-grid');root.replaceChildren();for(const condo of [...new Set(props.map(p=>p.condo).filter(Boolean))]){const rows=props.filter(p=>p.condo===condo),p=rows.find(p=>p.photos?.length);const b=button('',()=>{f.reset();f.elements.condo.value=condo;favoritesOnly=false;setPressed($('#only-favs'),false);render();$('#imoveis').scrollIntoView();},'region-card');if(p)b.append(photo(p.photos[0],condo));const d=el('div');d.append(el('span',rows.length+' imóvel(is) no catálogo'),el('h3',condo),el('span','Explorar imóveis ↗'));b.append(d);root.append(b);}}
+function buildRegions(condominiums){const root=$('#region-grid');root.replaceChildren();for(const condo of condominiums){const rows=props.filter(p=>p.condo===condo),p=rows.find(p=>p.photos?.length);const b=button('',()=>{f.reset();f.elements.condo.value=condo;favoritesOnly=false;setPressed($('#only-favs'),false);render();$('#imoveis').scrollIntoView();},'region-card');if(p)b.append(photo(p.photos[0],condo));const d=el('div');d.append(el('span',rows.length+' imóvel(is) no catálogo'),el('h3',condo),el('span','Explorar imóveis ↗'));b.append(d);root.append(b);}}
 function countUp(selector,n){const e=$(selector);if(reduced.matches){e.textContent=n;return;}const t=performance.now();function tick(now){const x=Math.min(1,(now-t)/900);e.textContent=Math.round(n*(1-Math.pow(1-x,3)));if(x<1)requestAnimationFrame(tick);}requestAnimationFrame(tick);}
 function navigation() {
  const links = [...document.querySelectorAll('#nav-links a')];
@@ -218,7 +218,8 @@ async function init(){navigation();f.addEventListener('input',render);f.addEvent
  $('#inquiry').addEventListener('submit',async e=>{if(!configured)return;e.preventDefault();if(!db){msg('#inquiry-message','Serviço indisponível.',true);return;}const form=e.currentTarget,b=form.querySelector('button[type=submit]'),v=Object.fromEntries(new FormData(form));b.disabled=true;try{await data(db.rpc('submit_interest',{p_name:v.name,p_email:v.email,p_phone:v.phone,p_property:v.property||null,p_message:v.message,p_consent:v.consent==='sim'}));form.reset();msg('#inquiry-message','Solicitação enviada. Obrigado pelo contato.');}catch{msg('#inquiry-message','Não foi possível enviar. Tente novamente ou use o WhatsApp.',true);}finally{b.disabled=false;}});
  try {
   props = await publicListings(pagePurpose);
-  options(f.elements.condo, [...new Set(props.map(property => property.condo).filter(Boolean))].sort(), 'Todos');
+  const locations = [...new Set(props.map(property => property.condo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  options(f.elements.condo, locations, 'Todos');
   options(f.elements.location, [...new Set(props.map(property => property.location).filter(Boolean))].sort(), 'Todas');
   options($('#inquiry').elements.property, props.map(property => ({
    label: [property.title, property.condo].filter(Boolean).join(' · '),
@@ -228,10 +229,11 @@ async function init(){navigation();f.addEventListener('input',render);f.addEvent
   catalogLoaded = true;
   render();
   if (!isSeasonalPage) {
-   buildRegions();
+   const condominiums = locations.filter(location => location !== urbanLocation);
+   buildRegions(condominiums);
    buildHero();
    countUp('#stat-total', props.length);
-   countUp('#stat-condos', new Set(props.map(property => property.condo).filter(Boolean)).size);
+   countUp('#stat-condos', condominiums.length);
    countUp('#stat-available', props.filter(property => property.status === 'Disponível').length);
   }
 
