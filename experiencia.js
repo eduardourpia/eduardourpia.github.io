@@ -32,9 +32,27 @@ function stayRateList(property) {
  return list;
 }
 
+function initializeStayFilter() {
+ const choices = $('#stay-options');
+ if (!choices) {
+  if (f.elements.stay) options(f.elements.stay, rentalStayTypes.map(stay => ({label: stay.label, value: stay.id})), 'Todas');
+  return;
+ }
+ for (const stay of rentalStayTypes) {
+  const label = field(stay.label, 'stay', false, 'checkbox');
+  const input = label.lastElementChild;
+  input.value = stay.id;
+  label.prepend(input);
+  label.classList.add('stay-filter-option');
+  choices.append(label);
+ }
+}
+
 function render(){
  if (!catalogLoaded) return;
- const filters = Object.fromEntries(new FormData(f));
+ const formValues = new FormData(f);
+ const filters = Object.fromEntries(formValues);
+ const selectedStays = new Set(formValues.getAll('stay').filter(Boolean));
  const search = norm(filters.search);
  const matchingProperties = props.filter(property =>
   (!favoritesOnly || favorites.has(property.id)) &&
@@ -48,7 +66,7 @@ function render(){
  const result = [];
  for (const property of matchingProperties) {
   const amounts = isSeasonalPage
-   ? propertyStayRates(property).filter(stay => !filters.stay || stay.id === filters.stay).map(stay => stay.amount)
+   ? propertyStayRates(property).filter(stay => !selectedStays.size || selectedStays.has(stay.id)).map(stay => stay.amount)
    : [Number(property.price)];
   const withinBudget = amounts.filter(amount =>
    (!filters.min || amount >= Number(filters.min)) && (!filters.max || amount <= Number(filters.max))
@@ -269,13 +287,15 @@ function navigation() {
   event.currentTarget.style.setProperty('--my', (event.clientY - region.top) + 'px');
  });
 }
-async function init(){navigation();f.addEventListener('input',render);f.addEventListener('reset',()=>{favoritesOnly=false;setPressed($('#only-favs'),false);setTimeout(render);});f.addEventListener('submit',e=>{e.preventDefault();render();});$('#more-filters').onclick=()=>{const show=$('#advanced-filters').hidden;$('#advanced-filters').hidden=!show;$('#more-filters').setAttribute('aria-expanded',String(show));$('#more-filters').textContent=show?'Menos filtros −':'Mais filtros +';};document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>selectType(b.dataset.type));$('#only-favs').onclick=()=>toggleFavorites(!favoritesOnly);$('#nav-favorites').onclick=()=>{f.reset();setTimeout(()=>{toggleFavorites(true);$('#imoveis').scrollIntoView();});};$('#clear-compare').onclick=()=>{selected.clear();updateCompare();render();};$('#open-compare').onclick=buildComparison;
+async function init(){
+ navigation();
+ if (isSeasonalPage) initializeStayFilter();
+ f.addEventListener('input',render);f.addEventListener('reset',()=>{favoritesOnly=false;setPressed($('#only-favs'),false);setTimeout(render);});f.addEventListener('submit',e=>{e.preventDefault();render();});$('#more-filters').onclick=()=>{const show=$('#advanced-filters').hidden;$('#advanced-filters').hidden=!show;$('#more-filters').setAttribute('aria-expanded',String(show));$('#more-filters').textContent=show?'Menos filtros −':'Mais filtros +';};document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>selectType(b.dataset.type));$('#only-favs').onclick=()=>toggleFavorites(!favoritesOnly);$('#nav-favorites').onclick=()=>{f.reset();setTimeout(()=>{toggleFavorites(true);$('#imoveis').scrollIntoView();});};$('#clear-compare').onclick=()=>{selected.clear();updateCompare();render();};$('#open-compare').onclick=buildComparison;
  $('#inquiry').addEventListener('submit',async e=>{if(!configured)return;e.preventDefault();if(!db){msg('#inquiry-message','Serviço indisponível.',true);return;}const form=e.currentTarget,b=form.querySelector('button[type=submit]'),v=Object.fromEntries(new FormData(form));b.disabled=true;try{await data(db.rpc('submit_interest',{p_name:v.name,p_email:v.email,p_phone:v.phone,p_property:v.property||null,p_message:v.message,p_consent:v.consent==='sim'}));form.reset();msg('#inquiry-message','Solicitação enviada. Obrigado pelo contato.');}catch{msg('#inquiry-message','Não foi possível enviar. Tente novamente ou use o WhatsApp.',true);}finally{b.disabled=false;}});
  try {
   props = await publicListings(pagePurpose);
   const locations = [...new Set(props.map(property => property.condo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   options(f.elements.condo, locations, 'Todos');
-  if (isSeasonalPage) options(f.elements.stay, rentalStayTypes.map(stay => ({label: stay.label, value: stay.id})), 'Todas');
   options(f.elements.location, [...new Set(props.map(property => property.location).filter(Boolean))].sort(), 'Todas');
   options($('#inquiry').elements.property, props.map(property => ({
    label: [property.title, property.condo].filter(Boolean).join(' · '),

@@ -7,13 +7,13 @@
   <title>Aluguéis por temporada | Urpia Corretores</title>
   <link rel="icon" href="favicon-urpia.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="site.css">
-  <link rel="stylesheet" href="experiencia.css?v=estadias">
+  <link rel="stylesheet" href="experiencia.css?v=filtro-estadias">
   <link rel="stylesheet" href="marca-urpia.css?v=2">
   <script defer src="config.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script defer src="catalogo.js?v=condominios"></script>
   <script defer src="app.js?v=estadias"></script>
-  <script defer src="experiencia.js?v=estadias"></script>
+  <script defer src="experiencia.js?v=filtro-estadias"></script>
 </head>
 <body class="coastal" data-listing-purpose="seasonal_rental">
   <a class="skip" href="#imoveis">Ir para os aluguéis</a>
@@ -52,10 +52,13 @@
 
     <section id="imoveis" class="wrap catalog-section season-catalog" aria-label="Catálogo de temporada">
       <form id="filters" class="search-panel" aria-label="Filtrar aluguéis por temporada">
+        <fieldset class="stay-filter">
+          <legend>Tipo de estadia</legend>
+          <div id="stay-options" class="stay-filter-options"></div>
+        </fieldset>
         <div class="quick-search">
           <label class="search-field">O que você procura?<input name="search" placeholder="Ex.: piscina, beira-mar, condomínio"></label>
           <label>Condomínio<select name="condo"><option value="">Todos</option></select></label>
-          <label>Estadia<select name="stay"><option value="">Todas</option></select></label>
           <label>Valor até (R$)<input name="max" type="number" min="0" step="0.01" placeholder="Sem limite"></label>
           <button type="button" id="more-filters" class="outline" aria-expanded="false" aria-controls="advanced-filters">Mais filtros +</button>
         </div>
