@@ -17,9 +17,32 @@ function listingPurpose(property) {
   return property.listing_purpose ?? salePurpose;
 }
 
+const rentalStayTypes = [
+  {id: 'new_year', label: 'Réveillon', period: '29 de dezembro a 03 de janeiro · 5 diárias', unit: 'pacote', priceLabel: 'Valor do pacote de Réveillon (R$)'},
+  {id: 'carnival', label: 'Carnaval', period: '05 a 10 de fevereiro · 5 diárias', unit: 'pacote', priceLabel: 'Valor do pacote de Carnaval (R$)'},
+  {id: 'monthly', label: 'Aluguel mensal', unit: 'mês', priceLabel: 'Valor mensal (R$)'},
+  {id: 'daily', label: 'Aluguel por diária', unit: 'diária', priceLabel: 'Valor da diária (R$)'},
+];
+
+function propertyStayRates(property) {
+  const prices = property.stay_prices ?? {};
+  const recorded = rentalStayTypes
+    .filter(stay => Object.hasOwn(prices, stay.id))
+    .map(stay => ({...stay, amount: Number(prices[stay.id])}));
+  if (recorded.length) return recorded;
+
+  // Anúncios anteriores ao cadastro de estadias usavam um valor por diária.
+  const daily = rentalStayTypes.find(stay => stay.id === 'daily');
+  return [{...daily, amount: Number(property.price)}];
+}
+
+function stayRateText(stay) {
+  return money(stay.amount) + ' / ' + stay.unit;
+}
+
 function listingPrice(property) {
-  const price = money(property.price);
-  return listingPurpose(property) === seasonalPurpose ? price + ' / diária' : price;
+  if (listingPurpose(property) !== seasonalPurpose) return money(property.price);
+  return propertyStayRates(property).map(stay => stay.label + ' ' + stayRateText(stay)).join(' · ');
 }
 
 let props=[],leads=[],contacts=[],condominiumNames=[],generation=0;
@@ -101,6 +124,40 @@ async function remove(table,id,prompt){if(!confirm(prompt))return;try{await data
 function field(label,name,value='',kind='text',opts={}){const l=el('label',label,opts.wide?'wide':null);let input;if(kind==='select'){input=el('select');for(const x of opts.items)input.add(new Option(x.label??x,x.value??x));}else if(kind==='textarea'){input=el('textarea');input.rows=4;}else{input=el('input');input.type=kind;}input.name=name;if(kind==='checkbox')input.checked=!!value;else if(kind!=='file')input.value=value??'';if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.max!=null)input.max=opts.max;if(opts.step)input.step=opts.step;if(opts.maxlength)input.maxLength=opts.maxlength;l.append(input);return l;}
 function editor(title,fields,save){const f=$('#editor-form');f.replaceChildren(...fields);const b=el('button','Salvar','btn');b.type='submit';f.append(b);$('#editor-title').textContent=title;msg('#editor-message');f.onsubmit=async e=>{e.preventDefault();b.disabled=true;msg('#editor-message','Salvando…');try{await save(Object.fromEntries(new FormData(f)),f);$('#editor').close();await refresh();}catch(err){msg('#editor-message',err.message,true);}finally{b.disabled=false;}};$('#editor').showModal();}
 async function persist(table,id,v){await data((id?db.from(table).update(v).eq('id',id):db.from(table).insert(v)).select('id').single());}
+function stayEditor(recordedRates) {
+  const group = el('fieldset', null, 'wide stay-editor');
+  group.append(el('legend', 'Estadias disponíveis'));
+  const choices = el('div', null, 'stay-editor-choices');
+  for (const stay of rentalStayTypes) {
+    const saved = recordedRates.find(rate => rate.id === stay.id);
+    const option = el('div', null, 'stay-editor-option');
+    const choice = field(stay.label, 'stay_' + stay.id, Boolean(saved), 'checkbox');
+    const enabled = choice.lastElementChild;
+    choice.classList.add('stay-editor-check');
+    choice.prepend(enabled);
+    const price = field(stay.priceLabel, 'price_' + stay.id, saved?.amount, 'number', {
+      required: true,
+      min: 0,
+      max: 999999999999.99,
+      step: '0.01',
+    });
+
+    function updatePriceField() {
+      price.hidden = !enabled.checked;
+      price.lastElementChild.disabled = !enabled.checked;
+    }
+    enabled.addEventListener('change', updatePriceField);
+    updatePriceField();
+
+    option.append(choice);
+    if (stay.period) option.append(el('p', stay.period, 'muted'));
+    option.append(price);
+    choices.append(option);
+  }
+  group.append(choices);
+  return group;
+}
+
 function editProperty(property = {}) {
   const existingPrefix = 'listed:';
   const newCondominiumChoice = 'new';
@@ -136,9 +193,9 @@ function editProperty(property = {}) {
     required: true,
     items: Object.entries(purposeLabels).map(([value, label]) => ({value, label})),
   });
-  const priceField = field('', 'price', property.price, 'number', {required: true, min: 0, step: '0.01'});
-  const priceLabel = el('span');
-  priceField.prepend(priceLabel);
+  const salePrice = initialPurpose === salePurpose ? property.price : '';
+  const priceField = field('Preço de venda (R$)', 'price', salePrice, 'number', {required: true, min: 0, step: '0.01'});
+  const stayFields = stayEditor(initialPurpose === seasonalPurpose ? propertyStayRates(property) : []);
   const statusField = field('Situação', 'status', property.status || statuses[0], 'select', {
     items: statuses,
     required: true,
@@ -147,24 +204,19 @@ function editProperty(property = {}) {
   const purposeInput = purposeField.lastElementChild;
   const priceInput = priceField.lastElementChild;
   const statusInput = statusField.lastElementChild;
-  const priceDrafts = new Map([[initialPurpose, priceInput.value]]);
-  let currentPurpose = initialPurpose;
-
   function updatePurposeFields() {
     const isSeasonal = purposeInput.value === seasonalPurpose;
-    priceLabel.textContent = isSeasonal ? 'Valor da diária (R$)' : 'Preço de venda (R$)';
+    priceField.hidden = isSeasonal;
+    priceInput.disabled = isSeasonal;
+    stayFields.hidden = !isSeasonal;
+    stayFields.disabled = !isSeasonal;
     const selectedStatus = statusInput.value;
     const validStatuses = isSeasonal ? statuses.filter(status => status !== 'Vendido') : statuses;
     options(statusInput, validStatuses, 'Selecione a situação');
     statusInput.value = validStatuses.includes(selectedStatus) ? selectedStatus : '';
   }
 
-  purposeInput.addEventListener('change', () => {
-    priceDrafts.set(currentPurpose, priceInput.value);
-    currentPurpose = purposeInput.value;
-    priceInput.value = priceDrafts.get(currentPurpose) ?? '';
-    updatePurposeFields();
-  });
+  purposeInput.addEventListener('change', updatePurposeFields);
   updatePurposeFields();
 
   const photoTypes = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'};
@@ -190,6 +242,7 @@ function editProperty(property = {}) {
     field('Tipo de imóvel', 'type', property.type || 'Casa', 'select', {items: types}),
     purposeField,
     priceField,
+    stayFields,
     field('Quartos/suítes', 'bedrooms', property.bedrooms ?? 0, 'number', {min: 0, max: 100, step: 1, required: true}),
     statusField,
     field('Descrição e características', 'description', property.description, 'textarea', {wide: true}),
@@ -201,6 +254,20 @@ function editProperty(property = {}) {
       ? values.new_condominium.trim()
       : values.condo.slice(existingPrefix.length);
     if (!condo) throw Error('Selecione uma opção ou informe o nome do novo condomínio.');
+
+    let price = Number(values.price);
+    const stayPrices = {};
+    if (values.listing_purpose === seasonalPurpose) {
+      const selectedStays = rentalStayTypes.filter(stay => values['stay_' + stay.id] === 'on');
+      if (!selectedStays.length) throw Error('Selecione pelo menos uma estadia para o aluguel.');
+      for (const stay of selectedStays) {
+        const value = values['price_' + stay.id];
+        const amount = Number(value);
+        if (!value || !Number.isFinite(amount) || amount < 0) throw Error('Informe o valor de ' + stay.label + '.');
+        stayPrices[stay.id] = amount;
+      }
+      price = stayPrices.daily ?? Math.min(...Object.values(stayPrices));
+    }
 
     const files = [...form.elements.files.files];
     if (files.some(file => !Object.hasOwn(photoTypes, file.type) || file.size > 5242880)) {
@@ -221,7 +288,8 @@ function editProperty(property = {}) {
         location: values.location.trim(),
         type: values.type,
         listing_purpose: values.listing_purpose,
-        price: Number(values.price),
+        price,
+        stay_prices: stayPrices,
         bedrooms: Number(values.bedrooms),
         status: values.status,
         description: values.description,

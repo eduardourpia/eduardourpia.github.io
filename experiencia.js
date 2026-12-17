@@ -18,11 +18,48 @@ function selectType(type){f.elements.type.value=type;render();}
 function syncChips(){for(const b of document.querySelectorAll('[data-type]'))setPressed(b,b.dataset.type===f.elements.type.value);}
 function setCompare(p,b){if(selected.has(p.id))selected.delete(p.id);else{if(selected.size>=3){setText('#compare-summary','Limite de 3 imóveis atingido.');return;}selected.add(p.id);}setPressed(b,selected.has(p.id));b.textContent=selected.has(p.id)?'✓ Selecionado':'+ Comparar';updateCompare();}
 function updateCompare(){const n=selected.size;$('#compare-tray').hidden=!n;$('#open-compare').disabled=n<2;setText('#compare-summary',n+' de 3 imóveis selecionados');}
+function stayRateList(property) {
+ const list = el('ul', null, 'stay-rates');
+ list.setAttribute('aria-label', 'Estadias e valores');
+ for (const rate of propertyStayRates(property)) {
+  const item = el('li', null, 'stay-rate');
+  const information = el('div');
+  information.append(el('strong', rate.label));
+  if (rate.period) information.append(el('span', rate.period, 'stay-period'));
+  item.append(information, el('span', stayRateText(rate), 'stay-amount'));
+  list.append(item);
+ }
+ return list;
+}
+
 function render(){
  if (!catalogLoaded) return;
- const v=Object.fromEntries(new FormData(f));
- let rows=props.filter(p=>(!favoritesOnly||favorites.has(p.id))&&(!v.search||norm([p.title,p.description,p.condo,p.location,p.type].join(' ')).includes(norm(v.search)))&&(!v.condo||p.condo===v.condo)&&(!v.location||p.location===v.location)&&(!v.type||p.type===v.type)&&(!v.max||Number(p.price)<=Number(v.max))&&(!v.min||Number(p.price)>=Number(v.min))&&(!v.beds||p.bedrooms>=Number(v.beds))&&(!v.status||p.status===v.status));
- if(v.sort!=='default')rows.sort((a,b)=>(a.price-b.price)*(v.sort==='asc'?1:-1));
+ const filters = Object.fromEntries(new FormData(f));
+ const search = norm(filters.search);
+ const matchingProperties = props.filter(property =>
+  (!favoritesOnly || favorites.has(property.id)) &&
+  (!search || norm([property.title, property.description, property.condo, property.location, property.type].join(' ')).includes(search)) &&
+  (!filters.condo || property.condo === filters.condo) &&
+  (!filters.location || property.location === filters.location) &&
+  (!filters.type || property.type === filters.type) &&
+  (!filters.beds || property.bedrooms >= Number(filters.beds)) &&
+  (!filters.status || property.status === filters.status)
+ );
+ const result = [];
+ for (const property of matchingProperties) {
+  const amounts = isSeasonalPage
+   ? propertyStayRates(property).filter(stay => !filters.stay || stay.id === filters.stay).map(stay => stay.amount)
+   : [Number(property.price)];
+  const withinBudget = amounts.filter(amount =>
+   (!filters.min || amount >= Number(filters.min)) && (!filters.max || amount <= Number(filters.max))
+  );
+  if (withinBudget.length) result.push({property, price: Math.min(...withinBudget)});
+ }
+ if (filters.sort !== 'default') {
+  const direction = filters.sort === 'asc' ? 1 : -1;
+  result.sort((a, b) => (a.price - b.price) * direction);
+ }
+ const rows = result.map(({property}) => property);
  const root = $('#properties');
  root.replaceChildren();
  const count = isSeasonalPage
@@ -61,7 +98,7 @@ function render(){
   const body=el('div',null,'property-body'), features=el('div',null,'property-features'),actions=el('div',null,'property-buttons');
   features.append(el('span',p.type));if(p.bedrooms)features.append(el('span','· '+p.bedrooms+' quarto(s)/suíte(s)'));
   actions.append(button('Ver detalhes ↗',()=>openDetails(p),'btn'),compare);
-  body.append(el('span',[p.condo,p.location].filter(Boolean).join(' · '),'property-location'),el('h3',p.title),features,el('div',listingPrice(p),'price'),actions);card.append(frame,fav,body);root.append(card);
+  body.append(el('span',[p.condo,p.location].filter(Boolean).join(' · '),'property-location'),el('h3',p.title),features,isSeasonalPage ? stayRateList(p) : el('div',listingPrice(p),'price'),actions);card.append(frame,fav,body);root.append(card);
   if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduced.matches){card.addEventListener('pointermove',e=>{const r=card.getBoundingClientRect();card.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*5+'deg');card.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*4+'deg');});card.addEventListener('pointerleave',()=>{card.style.setProperty('--rx','0deg');card.style.setProperty('--ry','0deg');});}
  }
 }
@@ -69,7 +106,26 @@ function buildComparison(){
  const rows=props.filter(p=>selected.has(p.id));if(rows.length<2)return;
  const wrap=el('div',null,'compare-scroll'),table=el('table',null,'compare-table'),head=el('thead'),tr=el('tr');tr.append(el('th','Imóvel'));
  for(const p of rows){const th=el('th');if(p.photos?.[0])th.append(photo(p.photos[0],p.title));th.append(el('p',p.title));tr.append(th);}head.append(tr);table.append(head);
- const body=el('tbody');for(const [label,value] of [[isSeasonalPage ? 'Diária' : 'Preço', listingPrice],['Condomínio',p=>p.condo||'Não informado'],['Localização',p=>p.location],['Tipo',p=>p.type],['Quartos/suítes',p=>p.type==='Terreno'?'Não se aplica':String(p.bedrooms)],['Situação',p=>p.status],['Características',p=>p.description]]){const row=el('tr');row.append(el('th',label));for(const p of rows)row.append(el('td',value(p)));body.append(row);}
+ const body = el('tbody');
+ const fields = [
+  isSeasonalPage ? ['Estadias e valores', stayRateList] : ['Preço', listingPrice],
+  ['Condomínio', property => property.condo || 'Não informado'],
+  ['Localização', property => property.location],
+  ['Tipo', property => property.type],
+  ['Quartos/suítes', property => property.type === 'Terreno' ? 'Não se aplica' : String(property.bedrooms)],
+  ['Situação', property => property.status],
+  ['Características', property => property.description],
+ ];
+ for (const [label, value] of fields) {
+  const row = el('tr');
+  row.append(el('th', label));
+  for (const property of rows) {
+   const cell = el('td');
+   cell.append(value(property) ?? '');
+   row.append(cell);
+  }
+  body.append(row);
+ }
  const actions=el('tr');actions.append(el('th','Detalhes'));for(const p of rows){const td=el('td');td.append(button('Ver imóvel',()=>{$('#compare-dialog').close();openDetails(p);},'btn'));actions.append(td);}body.append(actions);table.append(body);wrap.append(table);$('#comparison').replaceChildren(wrap);$('#compare-dialog').showModal();
 }
 function share(p){const url=new URL(location.href);url.hash='imovel='+encodeURIComponent(p.id);if(navigator.share){navigator.share({title:p.title,text:p.title+' · '+listingPrice(p),url:url.href}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url.href).then(()=>setText('#share-status','Link copiado.')).catch(()=>setText('#share-status',url.href));}else setText('#share-status',url.href);}
@@ -90,13 +146,12 @@ function openDetails(property) {
  const location = [property.condo, property.location].filter(Boolean).join(' · ');
  tag.dataset.status = property.status;
  title.append(el('span', location, 'muted'), el('h2', property.title));
- price.append(tag, el('div', listingPrice(property), 'price'));
+ price.append(tag);
+ if (!isSeasonalPage) price.append(el('div', listingPrice(property), 'price'));
  summary.append(title, price);
- root.append(
-  summary,
-  el('p', property.type + (property.bedrooms ? ' · ' + property.bedrooms + ' quarto(s)/suíte(s)' : ''), 'muted'),
-  el('p', property.description),
- );
+ root.append(summary, el('p', property.type + (property.bedrooms ? ' · ' + property.bedrooms + ' quarto(s)/suíte(s)' : ''), 'muted'));
+ if (isSeasonalPage) root.append(stayRateList(property));
+ root.append(el('p', property.description));
 
  const actions = el('div', null, 'detail-actions');
  const message = isSeasonalPage
@@ -220,6 +275,7 @@ async function init(){navigation();f.addEventListener('input',render);f.addEvent
   props = await publicListings(pagePurpose);
   const locations = [...new Set(props.map(property => property.condo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   options(f.elements.condo, locations, 'Todos');
+  if (isSeasonalPage) options(f.elements.stay, rentalStayTypes.map(stay => ({label: stay.label, value: stay.id})), 'Todas');
   options(f.elements.location, [...new Set(props.map(property => property.location).filter(Boolean))].sort(), 'Todas');
   options($('#inquiry').elements.property, props.map(property => ({
    label: [property.title, property.condo].filter(Boolean).join(' · '),

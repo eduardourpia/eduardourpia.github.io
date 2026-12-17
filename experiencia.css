@@ -108,3 +108,39 @@
     padding: 12px;
   }
 }
+
+.stay-rates {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.stay-rate {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f1f5ef;
+}
+.stay-period {
+  display: block;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.stay-amount {
+  color: var(--brand);
+  font-size: .94rem;
+  font-weight: 700;
+}
+@media (min-width: 1101px) {
+  .season-catalog .quick-search {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, .8fr) auto;
+  }
+}
+@media (max-width: 1100px) {
+  .season-catalog .search-field { grid-column: 1 / -1; }
+}
