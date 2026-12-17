@@ -2,7 +2,7 @@ window.INITIAL_CATALOG = [
   {
     "id": "00000000-0000-4000-8000-000000000001",
     "title": "Casa duas suítes",
-    "condo": "Condomínio Praia Do Meio",
+    "condo": "Condomínio Praia do Meio",
     "location": "Vera Cruz, BA",
     "price": 370000,
     "type": "Casa",
@@ -17,7 +17,7 @@ window.INITIAL_CATALOG = [
   {
     "id": "00000000-0000-4000-8000-000000000002",
     "title": "Casa 4 quartos",
-    "condo": "Condomínio Praia Do Meio",
+    "condo": "Condomínio Praia do Meio",
     "location": "Vera Cruz, BA",
     "price": 495000,
     "type": "Casa",
@@ -32,7 +32,7 @@ window.INITIAL_CATALOG = [
   {
     "id": "00000000-0000-4000-8000-000000000003",
     "title": "Casa duplex 4 suítes",
-    "condo": "Condomínio Praia Do Meio",
+    "condo": "Condomínio Praia do Meio",
     "location": "Vera Cruz, BA",
     "price": 950000,
     "type": "Casa",
@@ -47,7 +47,7 @@ window.INITIAL_CATALOG = [
   {
     "id": "00000000-0000-4000-8000-000000000004",
     "title": "Casa Duplex 5 quartos",
-    "condo": "Condomínio Praia Do Meio",
+    "condo": "Condomínio Praia do Meio",
     "location": "Vera Cruz, BA",
     "price": 690000,
     "type": "Casa",
@@ -62,7 +62,7 @@ window.INITIAL_CATALOG = [
   {
     "id": "00000000-0000-4000-8000-000000000005",
     "title": "Terreno plano 24x25M",
-    "condo": "Condomínio Praia Do Meio",
+    "condo": "Condomínio Praia do Meio",
     "location": "Vera Cruz, BA",
     "price": 350000,
     "type": "Terreno",
