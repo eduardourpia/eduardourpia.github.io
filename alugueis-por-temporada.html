@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Encontre imóveis para aluguel por temporada em Vera Cruz e na Ilha de Itaparica com a Urpia Corretores.">
+  <title>Aluguéis por temporada | Urpia Corretores</title>
+  <link rel="icon" href="favicon-urpia.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="experiencia.css?v=temporada">
+  <link rel="stylesheet" href="marca-urpia.css?v=2">
+  <script defer src="config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script defer src="catalogo.js"></script>
+  <script defer src="app.js?v=temporada"></script>
+  <script defer src="experiencia.js?v=temporada"></script>
+</head>
+<body class="coastal" data-listing-purpose="seasonal_rental">
+  <a class="skip" href="#imoveis">Ir para os aluguéis</a>
+  <header class="floating-header">
+    <nav class="nav-shell" aria-label="Navegação principal">
+      <a class="brand urpia-brand" href="./#inicio" aria-label="Urpia Corretores de Imóveis — início">
+        <img src="logo-urpia.svg?v=2" alt="Urpia Corretores de Imóveis" width="540" height="385">
+      </a>
+      <button id="menu-toggle" class="mobile-menu outline" aria-expanded="false" aria-controls="nav-links" type="button">Menu ☰</button>
+      <div id="nav-links">
+        <a href="./#inicio">Início</a>
+        <a href="./#imoveis">Imóveis</a>
+        <a href="alugueis-por-temporada.html" class="active" aria-current="page">Aluguéis por temporada</a>
+        <a href="./#regioes">Regiões</a>
+        <a href="./#sobre">Sobre</a>
+        <a href="#contato">Contato</a>
+      </div>
+      <button type="button" id="nav-favorites" class="nav-fav outline" aria-label="Ver imóveis favoritos">♡ <span id="fav-count">0</span></button>
+      <a class="btn nav-contact" href="#contato">Fale conosco <span aria-hidden="true">↗</span></a>
+      <div id="scroll-progress" aria-hidden="true"></div>
+    </nav>
+  </header>
+
+  <main id="inicio">
+    <section class="season-intro" aria-labelledby="season-title">
+      <div class="wrap">
+        <h1 id="season-title">Aluguéis por temporada</h1>
+        <p>Encontre um lugar para a sua estadia em Vera Cruz e na Ilha de Itaparica. Consulte as datas disponíveis com nossos corretores.</p>
+      </div>
+    </section>
+
+    <section id="imoveis" class="wrap catalog-section season-catalog" aria-label="Catálogo de temporada">
+      <form id="filters" class="search-panel" aria-label="Filtrar aluguéis por temporada">
+        <div class="quick-search">
+          <label class="search-field">O que você procura?<input name="search" placeholder="Ex.: piscina, beira-mar, condomínio"></label>
+          <label>Condomínio<select name="condo"><option value="">Todos</option></select></label>
+          <label>Diária até (R$)<input name="max" type="number" min="0" placeholder="Sem limite"></label>
+          <button type="button" id="more-filters" class="outline" aria-expanded="false" aria-controls="advanced-filters">Mais filtros +</button>
+        </div>
+        <div id="advanced-filters" class="advanced" hidden>
+          <label>Localização<select name="location"><option value="">Todas</option></select></label>
+          <label>Quartos mínimos<input name="beds" type="number" min="0" placeholder="Qualquer"></label>
+          <label>Situação<select name="status"><option value="">Todas</option><option>Disponível</option><option>Reservado</option></select></label>
+          <label>Diária mínima (R$)<input name="min" type="number" min="0" placeholder="Sem mínimo"></label>
+        </div>
+        <div class="catalog-tools">
+          <button type="button" id="only-favs" class="outline" aria-pressed="false">♡ Favoritos</button>
+          <div class="sort-tools">
+            <label class="sort-label"><span>Ordenar</span><select name="sort"><option value="default">Padrão</option><option value="asc">Menor diária</option><option value="desc">Maior diária</option></select></label>
+            <button type="reset" class="text-button">Limpar</button>
+          </div>
+        </div>
+      </form>
+      <div class="results-line">
+        <p id="catalog-message" role="status" aria-live="polite">Carregando anúncios de temporada…</p>
+        <span>Selecione até 3 para comparar</span>
+      </div>
+      <div id="properties" class="property-grid"></div>
+    </section>
+
+    <section id="contato" class="contact-section">
+      <div class="wrap contact-grid">
+        <div>
+          <h2>Fale sobre a sua estadia</h2>
+          <p>Informe seu período de interesse e tire dúvidas sobre disponibilidade.</p>
+          <a class="contact-link" href="https://wa.me/5571987089474?text=Ol%C3%A1%21%20Gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20alugu%C3%A9is%20por%20temporada."><span>WhatsApp · Eduardo<br><strong>(71) 98708-9474</strong></span>↗</a>
+          <a class="contact-link" href="https://wa.me/5571986913119?text=Ol%C3%A1%21%20Gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20alugu%C3%A9is%20por%20temporada."><span>WhatsApp · Veronica<br><strong>(71) 98691-3119</strong></span>↗</a>
+        </div>
+        <div class="contact-form-panel">
+          <form id="inquiry" action="https://formspree.io/f/movadjvq" method="POST" class="form-grid">
+            <label>Nome<input name="name" required maxlength="120" autocomplete="name"></label>
+            <label>E-mail<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+            <label>Telefone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+            <label>Imóvel de interesse<select name="property"><option value="">Ainda não escolhi</option></select></label>
+            <label class="wide">Mensagem<textarea name="message" placeholder="Informe as datas e o número de pessoas." required maxlength="2000" rows="4"></textarea></label>
+            <label class="wide check"><input type="checkbox" name="consent" value="sim" required> Autorizo o uso dos dados para responder à minha solicitação. Não envie dados sensíveis.</label>
+            <p class="wide muted">Os dados são usados para atendimento imobiliário. Solicite acesso, correção ou exclusão pelos canais de contato.</p>
+            <button class="btn gold wide" type="submit">Enviar interesse ↗</button>
+            <p id="inquiry-message" role="status" class="wide"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="coast-footer">
+    <div class="footer-brand">
+      <img src="logo-urpia-verde.svg?v=2" alt="" width="540" height="385">
+      <div><strong>Urpia Corretores de Imóveis</strong><span>Eduardo Urpia · CRECI 27794</span><span>Veronica Urpia · CRECI 32331</span></div>
+    </div>
+    <a href="#inicio">Voltar ao topo ↑</a>
+    <a href="admin.html">Área administrativa</a>
+  </footer>
+
+  <aside id="compare-tray" class="compare-tray" hidden aria-live="polite">
+    <span id="compare-summary"></span>
+    <button id="clear-compare" type="button" class="text-button">Limpar</button>
+    <button id="open-compare" type="button" class="btn">Comparar ↗</button>
+  </aside>
+  <dialog id="details" class="detail-dialog" aria-label="Detalhes do imóvel">
+    <div class="dialog-toolbar">
+      <span class="eyebrow">DETALHES DO IMÓVEL</span>
+      <form method="dialog"><button class="outline" aria-label="Fechar detalhes">Fechar ×</button></form>
+    </div>
+    <div id="detail-content"></div>
+  </dialog>
+  <dialog id="compare-dialog" class="compare-dialog" aria-label="Comparar imóveis">
+    <div class="dialog-toolbar">
+      <h2>Comparar imóveis</h2>
+      <form method="dialog"><button class="outline">Fechar ×</button></form>
+    </div>
+    <div id="comparison"></div>
+  </dialog>
+</body>
+</html>
