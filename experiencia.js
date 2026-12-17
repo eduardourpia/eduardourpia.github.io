@@ -23,7 +23,14 @@ function render(){
  const v=Object.fromEntries(new FormData(f));
  let rows=props.filter(p=>(!favoritesOnly||favorites.has(p.id))&&(!v.search||norm([p.title,p.description,p.condo,p.location,p.type].join(' ')).includes(norm(v.search)))&&(!v.condo||p.condo===v.condo)&&(!v.location||p.location===v.location)&&(!v.type||p.type===v.type)&&(!v.max||Number(p.price)<=Number(v.max))&&(!v.min||Number(p.price)>=Number(v.min))&&(!v.beds||p.bedrooms>=Number(v.beds))&&(!v.status||p.status===v.status));
  if(v.sort!=='default')rows.sort((a,b)=>(a.price-b.price)*(v.sort==='asc'?1:-1));
- const root=$('#properties');root.replaceChildren();msg('#catalog-message',rows.length+' imóvel'+(rows.length===1?' encontrado':'is encontrados')+(favoritesOnly?' nos favoritos':'')+'.');syncChips();updateFavoriteCount();
+ const root = $('#properties');
+ root.replaceChildren();
+ const count = isSeasonalPage
+  ? (rows.length === 1 ? '1 anúncio encontrado' : rows.length + ' anúncios encontrados')
+  : (rows.length === 1 ? '1 imóvel encontrado' : rows.length + ' imóveis encontrados');
+ msg('#catalog-message', count + (favoritesOnly ? ' nos favoritos' : '') + '.');
+ syncChips();
+ updateFavoriteCount();
  if (!rows.length) {
   const empty = el('div', null, 'empty');
   if (isSeasonalPage && !props.length) {
