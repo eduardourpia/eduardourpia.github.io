@@ -128,13 +128,45 @@ function countUp(selector,n){const e=$(selector);if(reduced.matches){e.textConte
 function navigation() {
  const links = [...document.querySelectorAll('#nav-links a')];
  const sections = links.filter(link => link.getAttribute('href').startsWith('#'));
+ const header = $('.nav-shell');
  const menu = $('#menu-toggle');
  const nav = $('#nav-links');
+ const propertyMenu = $('#nav-properties');
+ const propertyToggle = propertyMenu.querySelector('summary');
 
- menu.onclick = () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
- for (const link of links) link.addEventListener('click', () => {
+ function closeNavigation() {
   nav.classList.remove('open');
   menu.setAttribute('aria-expanded', 'false');
+  propertyMenu.open = false;
+ }
+
+ menu.onclick = () => {
+  const open = nav.classList.toggle('open');
+  menu.setAttribute('aria-expanded', String(open));
+  if (!open) propertyMenu.open = false;
+ };
+ for (const link of links) link.addEventListener('click', closeNavigation);
+
+ document.addEventListener('click', event => {
+  if (!header.contains(event.target)) closeNavigation();
+  else if (!propertyMenu.contains(event.target)) propertyMenu.open = false;
+ });
+
+ propertyMenu.addEventListener('focusout', event => {
+  if (event.relatedTarget && !propertyMenu.contains(event.relatedTarget)) propertyMenu.open = false;
+ });
+
+ header.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (propertyMenu.open) {
+   event.preventDefault();
+   propertyMenu.open = false;
+   propertyToggle.focus();
+  } else if (nav.classList.contains('open')) {
+   event.preventDefault();
+   closeNavigation();
+   menu.focus();
+  }
  });
 
  let queued = false;
@@ -154,6 +186,7 @@ function navigation() {
    if (link === active) link.setAttribute('aria-current', 'location');
    else link.removeAttribute('aria-current');
   }
+  propertyMenu.classList.toggle('active', propertyMenu.contains(active));
  };
  addEventListener('scroll', () => {
   if (!queued) {
