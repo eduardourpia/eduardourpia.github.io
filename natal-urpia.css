@@ -1,0 +1,10 @@
+/* Aviso sazonal de Natal — Urpia Corretores */
+#natal-urpia{box-sizing:border-box;width:min(430px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);padding:0;margin:auto;border:1px solid #c8ac75;border-radius:18px;background:#153b36;color:#f7f5ef;overflow:auto;box-shadow:0 22px 80px #071e1b91;}
+#natal-urpia::backdrop{background:#071e1bc5;backdrop-filter:blur(3px)}
+#natal-urpia .natal-art{display:block;width:100%;height:auto;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);object-fit:contain;border-radius:0}
+#natal-urpia .natal-close{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;border:1px solid #c8ac75;background:#153b36;color:#f7f5ef;display:grid;place-items:center;font:400 28px/1 system-ui,sans-serif;cursor:pointer;z-index:1;box-shadow:0 2px 14px #071e1b55}
+#natal-urpia .natal-bottom{display:flex;justify-content:center;padding:10px 16px 12px;background:#153b36}
+#natal-urpia .natal-continue{border:1px solid #c8ac75;border-radius:999px;background:#e1ca9d;color:#153b36;padding:10px 22px;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer}
+#natal-urpia button:focus-visible{outline:3px solid #f7f5ef;outline-offset:2px}
+body:has(#natal-urpia[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){#natal-urpia[open]{animation:natal-appear .35s ease-out both}@keyframes natal-appear{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}}
